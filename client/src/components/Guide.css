@@ -1,0 +1,36 @@
+.guide{position:fixed;left:0;top:0;z-index:40;pointer-events:none}
+.g-svg{overflow:visible;filter:drop-shadow(0 4px 6px #0007) drop-shadow(0 0 10px #C6B6DD66)}
+.g-svg *{pointer-events:visiblePainted;cursor:pointer}
+.g-leg{transform-box:fill-box;transform-origin:50% 0}
+.g-eye{transform-box:fill-box;transform-origin:center;animation:g-blink 4s infinite}
+.g-bow{transition:transform .35s}
+.g-body{animation:g-breathe 2.4s ease-in-out infinite}
+.g-cape{transform-origin:50px 88px;animation:g-flap 2s ease-in-out infinite}
+
+.walk .g-leg{animation:g-step .8s ease-in-out infinite alternate}
+.run .g-leg{animation:g-step .35s ease-in-out infinite alternate}
+.walk .g-front,.run .g-front{animation-direction:alternate-reverse}
+.walk .g-body{animation:g-hop .4s ease-in-out infinite alternate}
+.run .g-body{animation:g-hop .175s ease-in-out infinite alternate}
+.run .g-cape{animation-duration:.3s}
+
+.sit .g-leg{animation:g-swing 1.4s ease-in-out infinite alternate}
+.sit .g-front{animation-delay:-.7s}
+.sit .g-head{transform-origin:56px 78px;animation:g-tilt 5s ease-in-out infinite}
+
+.guide-arrow{position:fixed;left:0;top:0;width:46px;height:12px;opacity:0;z-index:41;pointer-events:none;transform-origin:46px 6px}
+.guide-arrow svg{display:block}
+.guide-hit{outline:3px solid #C6B6DD;outline-offset:3px;box-shadow:0 0 18px #C6B6DD}
+.guide-bubble{position:fixed;z-index:42;box-sizing:border-box;padding:12px 14px;border-radius:16px;font-size:14px;line-height:1.4;background:var(--pearl,#f4f0f8);color:var(--violet,#3b2f6b);box-shadow:0 8px 24px #0006;animation:g-pop .25s}
+.guide-bubble div{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.guide-bubble button{border:1px solid currentColor;border-radius:99px;padding:4px 12px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+
+@keyframes g-step{from{transform:rotate(28deg)}to{transform:rotate(-28deg)}}
+@keyframes g-swing{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+@keyframes g-hop{to{transform:translateY(-3px)}}
+@keyframes g-breathe{50%{transform:translateY(-1.5px)}}
+@keyframes g-flap{50%{transform:rotate(7deg)}}
+@keyframes g-tilt{40%,60%{transform:rotate(-5deg)}}
+@keyframes g-blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes g-pop{from{opacity:0;transform:scale(.9)}}
+@media (prefers-reduced-motion:reduce){.guide *,.guide-bubble{animation:none!important}}

@@ -227,8 +227,8 @@ export default function Home() {
         <header className="topbar">
           <h2>Skimo AI</h2>
           <div className="row">
-            <button className="btn ghost" onClick={() => nav('/quiz')}>📝 Quiz</button>
-            <button className="btn ghost" onClick={() => nav('/flashcards')}>🗂️ Flashcards</button>
+            <button data-guide="quiz" className="btn ghost" onClick={() => nav('/quiz')}>📝 Quiz</button>
+            <button data-guide="flashcards" className="btn ghost" onClick={() => nav('/flashcards')}>🗂️ Flashcards</button>
           </div>
         </header>
 
@@ -293,6 +293,7 @@ export default function Home() {
               </>
             )}
             <textarea
+              data-guide="prompt"
               rows={3}
               placeholder={attachment ? 'Add a note (optional), then press Send or Summarize…' : chat ? 'Ask a question about your material…' : 'Paste your study material here…'}
               value={input}
@@ -302,8 +303,8 @@ export default function Home() {
             <div className="actions">
               <span className={total > LIMIT ? 'count bad' : 'count'}>{total.toLocaleString()}/10,000</span>
               <input ref={fileRef} type="file" accept=".pdf,application/pdf" hidden onChange={onFile} />
-              <button className="btn ghost" onClick={() => fileRef.current.click()} disabled={loading || uploading}>📎 Upload PDF</button>
-              <button className="btn ghost" onClick={summarizeNow} disabled={loading || uploading}>✨ Summarize</button>
+              <button data-guide="upload" className="btn ghost" onClick={() => fileRef.current.click()} disabled={loading || uploading}>📎 Upload PDF</button>
+              <button data-guide="summarize" className="btn ghost" onClick={summarizeNow} disabled={loading || uploading}>✨ Summarize</button>
               <button className="btn primary" onClick={send} disabled={loading || uploading}>Send ➤</button>
             </div>
           </div>
