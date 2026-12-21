@@ -235,7 +235,7 @@ export default function Home() {
         <div className="chat">
           {msgs.length === 0 && (
             <div className="empty">
-              <div className="big">📚</div>
+              <div className="big">𓂃˖˳·˖ ִֶָ ⋆📖⋆ ִֶָ˖·˳˖𓂃 ִֶָ</div>
               <h1>What are we studying today?</h1>
               <p className="muted">Paste your notes below or upload a PDF. With notes, I answer only from them.</p>
             </div>

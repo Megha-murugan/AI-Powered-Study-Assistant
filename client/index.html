@@ -9,5 +9,30 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+(() => {
+  if (matchMedia('(pointer: coarse)').matches) return; // skip on touch screens
+  const ring = document.createElement('div'); ring.className = 'cursor-ring';
+  const dot  = document.createElement('div'); dot.className  = 'cursor-dot';
+  document.body.append(ring, dot);
+
+  let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y;
+  const clickable = 'button,a,input,textarea,.option,.item,.level,.flip,.tab,.chibi,.bubble';
+
+  addEventListener('mousemove', e => { x = e.clientX; y = e.clientY; document.body.classList.add('cursor-on'); });
+  document.addEventListener('mouseleave', () => document.body.classList.remove('cursor-on'));
+  document.addEventListener('mouseover', e => ring.classList.toggle('hover', !!e.target.closest(clickable)));
+  addEventListener('mousedown', () => ring.classList.add('down'));
+  addEventListener('mouseup',   () => ring.classList.remove('down'));
+
+  (function loop() {
+    rx += (x - rx) * 0.18;  // the ring eases toward the mouse, so it trails slightly
+    ry += (y - ry) * 0.18;
+    ring.style.transform = `translate(${rx}px,${ry}px) translate(-50%,-50%)`;
+    dot.style.transform  = `translate(${x}px,${y}px) translate(-50%,-50%)`;
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
   </body>
 </html>
