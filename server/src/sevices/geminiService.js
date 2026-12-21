@@ -1,21 +1,166 @@
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { GoogleGenAI } = require('@google/genai');
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+const LEVELS = {
+  tier1: 'Tier 1 (basic): direct recall of facts, definitions and key terms stated in the material.',
+  tier2: 'Tier 2 (medium): understanding. Ask about relationships, causes, comparisons and the meaning of ideas in the material.',
+  sss: 'SSS (hard): application and analysis. Use short scenarios and multi-step reasoning that combine several parts of the material.',
+  master: 'Master (very hard): deep reasoning. Use subtle distinctions, inference, and plausible but wrong options that need careful thinking. Combine many parts of the material.',
+};
 
-async function generateJSON(prompt, { retry = true } = {}) {
-  const result = await model.generateContent(prompt);
-  const text = result.response.text();
+const err = (status, message) => {
+  const e = new Error(message);
+  e.status = status;
+  e.friendly = true;
+  return e;
+};
 
-  try {
-    return JSON.parse(text);
-  } catch (err) {
-    if (retry) {
-      const stricter = prompt + '\n\nIMPORTANT: Respond with ONLY valid JSON, no markdown, no extra text.';
-      return generateJSON(stricter, { retry: false });
+let client;
+const getClient = () => {
+  if (!process.env.GEMINI_API_KEY) throw err(500, 'The AI service is not set up yet. GEMINI_API_KEY is missing in server/.env.');
+  if (!client) client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  return client;
+};
+
+const candidates = () =>
+  [...new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-4-hydrogen'].filter(Boolean))];
+let workingModel = null;
+
+const toFriendly = (e) => {
+  if (e.friendly) return e;
+  const m = String(e.message || '');
+  if (e.status === 429 || /429|quota|rate.?limit|exhausted/i.test(m)) return err(429, 'The AI is busy right now (free limit reached). Please wait a minute and try again.');
+  if (e.status === 503 || /high demand|overloaded|unavailable/i.test(m)) return err(503, 'The AI is very busy right now. Please try again in a few seconds.');
+  if (/fetch failed|ENOTFOUND|ECONN|network|ETIMEDOUT/i.test(m)) return err(503, 'Cannot reach the AI service. Please check your internet connection.');
+  if (/API key|API_KEY|permission|PERMISSION|401|403/i.test(m)) return err(500, 'The AI key is not valid. Please check GEMINI_API_KEY in server/.env.');
+  if (e.status === 404 || /not found|not supported/i.test(m)) return err(500, 'No working AI model was found. Run "node testai.js" in the server folder.');
+  return err(502, 'The AI could not complete this request. Please try again.');
+};
+
+async function callAI(prompt, json) {
+  const ai = getClient();
+  let lastErr;
+  for (const wait of [0, 3000, 7000]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    const models = [...new Set([workingModel, ...candidates()].filter(Boolean))];
+    for (const model of models) {
+      try {
+        const res = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: json ? { responseMimeType: 'application/json', temperature: 0.4 } : { temperature: 0.3 },
+        });
+        const text = res.text;
+        if (!text || !text.trim()) throw new Error('empty response');
+        workingModel = model;
+        return text.trim();
+      } catch (e) {
+        console.error(`[AI] model "${model}" failed:`, e.message);
+        lastErr = e;
+        const modelProblem = [404, 429, 500, 503].includes(e.status) || /not found|no longer available|not supported|quota|high demand|overloaded|unavailable/i.test(String(e.message));
+        if (!modelProblem) throw toFriendly(e);
+      }
     }
-    throw new Error('AI returned invalid format, please try again');
   }
+  throw toFriendly(lastErr);
 }
 
-module.exports = { generateJSON };
+const parseJSON = (text) => {
+  const clean = text.replace(/```json|```/gi, '').trim();
+  try {
+    return JSON.parse(clean);
+  } catch {
+    const start = clean.search(/[\[{]/);
+    const end = Math.max(clean.lastIndexOf('}'), clean.lastIndexOf(']'));
+    return JSON.parse(clean.slice(start, end + 1));
+  }
+};
+
+// asks for JSON, validates, retries once
+async function generateJSON(prompt, validate) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const extra = attempt === 0 ? '' : '\n\nIMPORTANT: Your previous reply was invalid. Return ONLY valid JSON in exactly the requested format, with no other text.';
+    const text = await callAI(prompt + extra, true);
+    try {
+      const ok = validate(parseJSON(text));
+      if (ok) return ok;
+    } catch (e) { /* try again */ }
+  }
+  throw err(502, 'The AI returned an unexpected format. Please try again.');
+}
+
+const RULES = 'Use ONLY the study material provided. Do not use any outside knowledge and never add facts that are not in the material.';
+
+async function summarize(material) {
+  return callAI(
+    `${RULES}\nSummarize the study material below in 5 to 8 clear bullet points. Start each bullet with "• ". Plain text only, no markdown symbols.\n\nMATERIAL:\n"""\n${material}\n"""`,
+    false
+  );
+}
+
+async function answer(material, question) {
+  if (!material || !material.trim()) {
+    return callAI(
+      `You are a friendly study assistant. Answer the student's question from your general knowledge. Explain clearly in simple words, with a short example if useful. Plain text only.\n\nQUESTION: ${question}`,
+      false
+    );
+  }
+  return callAI(
+    `${RULES}\nAnswer the student's question using only the material. If the answer is not in the material, reply exactly: "That is not covered in your material." Keep it short and clear. Plain text only.\n\nMATERIAL:\n"""\n${material}\n"""\n\nQUESTION: ${question}`,
+    false
+  );
+}
+
+const validQuestion = (q) =>
+  q && typeof q.question === 'string' && q.question.trim() &&
+  Array.isArray(q.options) && q.options.length === 4 &&
+  q.options.every((o) => typeof o === 'string' && o.trim()) &&
+  Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex <= 3 &&
+  typeof q.explanation === 'string' && q.explanation.trim();
+
+async function quizBatch(material, level, n, existing, topics) {
+  const prompt = `You are a careful quiz writer. ${RULES}
+Difficulty: ${LEVELS[level]}
+Harder levels mean deeper reasoning about the SAME material, never outside knowledge.
+Write exactly ${n} multiple-choice questions. Each has exactly 4 options, exactly ONE correct option, a short explanation based on the material, and a short topic tag (1 to 3 words) naming the part of the material it tests.
+${topics.length ? `Reuse these topic tags when they fit: ${topics.join(', ')}.` : ''}
+${existing.length ? `Do NOT repeat or rephrase these questions:\n${existing.map((q) => '- ' + q).join('\n')}` : ''}
+Return ONLY JSON like: {"questions":[{"question":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"...","topic":"..."}]}
+
+MATERIAL:
+"""
+${material}
+"""`;
+
+  return generateJSON(prompt, (d) => {
+    const list = (d.questions || []).filter(validQuestion).map((q) => ({
+      question: q.question.trim(),
+      options: q.options.map((o) => o.trim()),
+      correctIndex: q.correctIndex,
+      explanation: q.explanation.trim(),
+      topic: (q.topic || 'General').toString().trim().slice(0, 40) || 'General',
+    }));
+    return list.length ? list : null;
+  });
+}
+
+async function cardBatch(material, level, n, existing) {
+  const prompt = `You are a flashcard writer. ${RULES}
+Difficulty: ${LEVELS[level]}
+Write exactly ${n} flashcards. Each has a question and a short, correct answer taken from the material.
+${existing.length ? `Do NOT repeat these questions:\n${existing.map((q) => '- ' + q).join('\n')}` : ''}
+Return ONLY JSON like: {"cards":[{"question":"...","answer":"..."}]}
+
+MATERIAL:
+"""
+${material}
+"""`;
+
+  return generateJSON(prompt, (d) => {
+    const list = (d.cards || [])
+      .filter((c) => c && typeof c.question === 'string' && c.question.trim() && typeof c.answer === 'string' && c.answer.trim())
+      .map((c) => ({ question: c.question.trim(), answer: c.answer.trim() }));
+    return list.length ? list : null;
+  });
+}
+
+module.exports = { LEVELS, summarize, answer, quizBatch, cardBatch };

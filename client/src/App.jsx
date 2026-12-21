@@ -3,10 +3,17 @@ import Login from './pages/Login';
 import Home from './pages/Home';
 import Quiz from './pages/Quiz';
 import Flashcards from './pages/Flashcards';
+import Guide from './components/Guide';
 
-function ProtectedRoute({ children }) {
+function Protected({ children }) {
   const token = localStorage.getItem('token');
-  return token ? children : <Navigate to="/login" />;
+  if (!token) return <Navigate to="/login" />;
+  return (
+    <>
+      {children}
+      <Guide />
+    </>
+  );
 }
 
 export default function App() {
@@ -14,9 +21,10 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
-        <Route path="/quiz" element={<ProtectedRoute><Quiz /></ProtectedRoute>} />
-        <Route path="/flashcards" element={<ProtectedRoute><Flashcards /></ProtectedRoute>} />
+        <Route path="/" element={<Protected><Home /></Protected>} />
+        <Route path="/quiz" element={<Protected><Quiz /></Protected>} />
+        <Route path="/flashcards" element={<Protected><Flashcards /></Protected>} />
+        <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </BrowserRouter>
   );
