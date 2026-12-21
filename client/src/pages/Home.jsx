@@ -225,7 +225,7 @@ export default function Home() {
       <Sidebar refresh={refresh} onNew={newChat} onOpen={openChat} />
       <main className="main">
         <header className="topbar">
-          <h2>StudyBuddy AI</h2>
+          <h2>Skimo AI</h2>
           <div className="row">
             <button className="btn ghost" onClick={() => nav('/quiz')}>📝 Quiz</button>
             <button className="btn ghost" onClick={() => nav('/flashcards')}>🗂️ Flashcards</button>
