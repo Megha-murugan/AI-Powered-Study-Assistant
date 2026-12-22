@@ -234,8 +234,27 @@ export default function Quiz() {
             {weak.length === 0 ? (
               <p className="muted">Great job! No weak topics 🎉</p>
             ) : (
-              <div className="chips">
-                {weak.map(([t, n]) => <span key={t} className="chip">{t} ({n} wrong)</span>)}
+              <div>
+                {weak.map(([t, n]) => {
+                  const asked = results.filter((r) => (r.topic || 'General') === t).length;
+                  const wrongPct = Math.round((n / asked) * 100);
+                  return (
+                    <div key={t} style={{ marginBottom: 14 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 6 }}>
+                        <b>{t}</b>
+                        <span>{n} of {asked} wrong ({wrongPct}%)</span>
+                      </div>
+                      <div style={{ height: 14, borderRadius: 8, background: 'rgba(255,255,255,0.12)' }}>
+                        <div
+                          style={{
+                            width: `${wrongPct}%`, height: '100%', borderRadius: 8,
+                            background: 'linear-gradient(90deg, #c9a8ff, #ff7aa8)',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
 
