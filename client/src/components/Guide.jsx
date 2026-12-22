@@ -169,11 +169,10 @@ export default function Guide() {
 
   sessionStorage.removeItem('greet');
   setBig(2.8); // pop up
-  setBubble({ text: 'HI !! Welcome to Skimo AI 😊', buttons: [] });
   await wait(3000);
   if (run.current !== id) return;
 
-  setBubble(null);
+  
   setBig(0); // back to normal size
   await go(24, window.innerHeight - H - 24, 'run');
   if (run.current !== id) return;
@@ -201,7 +200,20 @@ else tour();
 
   return (
     <>
-    {big > 0 && <div style={{ position: 'fixed', inset: 0, background: 'rgba(10,5,25,0.65)', zIndex: 999 }} />}
+    {big > 0 && (
+  <div style={{ position: 'fixed', inset: 0, background: 'rgba(10,5,25,0.7)', zIndex: 999 }}>
+    <div
+      style={{
+        position: 'absolute', top: 'calc(50% + 160px)', left: '50%', transform: 'translateX(-50%)',
+        width: 'min(90vw, 640px)', padding: '20px 24px', borderRadius: 20,
+        background: '#fff', color: '#2a1245', textAlign: 'center',
+        fontSize: 32, fontWeight: 700,
+      }}
+    >
+      HI !! Welcome to Skimo AI 😊
+    </div>
+  </div>
+)}
       <div
         className={`guide ${mode}`}
         style={{
