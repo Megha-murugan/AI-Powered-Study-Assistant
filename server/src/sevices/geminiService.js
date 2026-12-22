@@ -103,7 +103,15 @@ async function answer(material, question, history = []) {
     .map((m) => `${m.role === 'user' ? 'Student' : 'Assistant'}: ${String(m.text).slice(0, 800)}`)
     .join('\n');
   return callAI(
-    `${RULES}\nAnswer the student's question using only the material. Use the recent conversation only to understand what the student is referring to. If the answer is not in the material, reply exactly: "That is not covered in your material." Keep it short and clear. Plain text only.\n\nMATERIAL:\n"""\n${material}\n"""\n${past ? `\nRECENT CONVERSATION:\n${past}\n` : ''}\nQUESTION: ${question}`,
+    `${RULES}\nAnswer the student's question using only the material. Use the recent conversation only to understand what the student is referring to. If the answer is not in the material, kindly say it is not covered in their material, so you cannot answer it from their notes. Use a warm, friendly, encouraging tone like a kind teacher, simple words, short and clear. Plain text only.\n\nMATERIAL:\n"""\n${material}\n"""\n${past ? `\nRECENT CONVERSATION:\n${past}\n` : ''}\nQUESTION: ${question}`,
+    false
+  );
+}
+
+// no study material yet: explain any topic simply, like a friendly assistant
+async function general(question) {
+  return callAI(
+    `You are a warm, friendly study assistant, like a kind teacher. Explain the topic in simple words and keep it short (about 4 to 8 sentences, or a few short bullet points starting with "• "). Add a tiny example if it helps. Plain text only, no markdown symbols. If the student asks for a quiz or flashcards, kindly ask them to paste their study material or upload a PDF first.\n\nQUESTION: ${question}`,
     false
   );
 }
@@ -162,4 +170,4 @@ ${material}
   });
 }
 
-module.exports = { LEVELS, summarize, answer, quizBatch, cardBatch };
+module.exports = { LEVELS, summarize, answer, general, quizBatch, cardBatch };

@@ -11,6 +11,8 @@ const GREETING = /^(hi+|hello+|hey+|hola|namaste|yo|sup|good\s*(morning|afternoo
 const REQUEST = /^(?:(?:hi+|hello+|hey+)[\s,!.]*)?(?:i\s*(?:want|need|would like|wanna|'d like)|can you|could you|please|pls|explain|tell me|teach me|what|what's|whats|how|why|who|when|where|which|define|describe|give me|help me|show me|summari[sz]e)\b/i;
 
 // keeps the original PDF files in memory for the viewer (cannot be saved in the database)
+const NEEDS_MATERIAL = "I'd love to help with that! 😊 To make a quiz or flashcards, I need your study material. Please paste your notes or upload your PDF, and I will create them from it. Until then, you can ask me to explain any topic in simple words.";
+
 const fileStore = new Map();
 
 const looksLikeRequest = (t) => t.length < 200 && (REQUEST.test(t) || /\?\s*$/.test(t));
@@ -162,8 +164,8 @@ export default function Home() {
 
     if (!attachment) {
       if (GREETING.test(typed)) return replyLocal(typed, greetText(!!chat));
-      if (typed.length < 100 && /\bquiz\b/i.test(typed)) return nav('/quiz');
-      if (typed.length < 100 && /flash\s?-?cards?/i.test(typed)) return nav('/flashcards');
+      if (typed.length < 100 && /\bquiz\b/i.test(typed)) return chat ? nav('/quiz') : replyLocal(typed, NEEDS_MATERIAL);
+      if (typed.length < 100 && /flash\s?-?cards?/i.test(typed)) return chat ? nav('/flashcards') : replyLocal(typed, NEEDS_MATERIAL);
       if (!chat && (looksLikeRequest(typed) || typed.length < MIN)) return askGeneral(typed);
     }
 
