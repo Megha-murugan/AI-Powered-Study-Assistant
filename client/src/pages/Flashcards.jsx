@@ -96,7 +96,7 @@ export default function Flashcards() {
             <input type="number" min={10} max={25} value={count} onChange={(e) => setCount(e.target.value)} />
             {shortWarn && <div className="warn">{shortWarn}</div>}
             <button className="btn primary full" onClick={generate} disabled={loading}>
-              {loading ? 'Creating flashcards…' : 'Create flashcards ✨'}
+              {loading ? 'Creating flashcards…' : 'Generate flashcards ✨'}
             </button>
           </div>
         )}
