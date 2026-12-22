@@ -97,15 +97,13 @@ async function summarize(material) {
   );
 }
 
-async function answer(material, question) {
-  if (!material || !material.trim()) {
-    return callAI(
-      `You are a friendly study assistant. Answer the student's question from your general knowledge. Explain clearly in simple words, with a short example if useful. Plain text only.\n\nQUESTION: ${question}`,
-      false
-    );
-  }
+async function answer(material, question, history = []) {
+  const past = history
+    .slice(-6)
+    .map((m) => `${m.role === 'user' ? 'Student' : 'Assistant'}: ${String(m.text).slice(0, 800)}`)
+    .join('\n');
   return callAI(
-    `${RULES}\nAnswer the student's question using only the material. If the answer is not in the material, reply exactly: "That is not covered in your material." Keep it short and clear. Plain text only.\n\nMATERIAL:\n"""\n${material}\n"""\n\nQUESTION: ${question}`,
+    `${RULES}\nAnswer the student's question using only the material. Use the recent conversation only to understand what the student is referring to. If the answer is not in the material, reply exactly: "That is not covered in your material." Keep it short and clear. Plain text only.\n\nMATERIAL:\n"""\n${material}\n"""\n${past ? `\nRECENT CONVERSATION:\n${past}\n` : ''}\nQUESTION: ${question}`,
     false
   );
 }
@@ -114,6 +112,7 @@ const validQuestion = (q) =>
   q && typeof q.question === 'string' && q.question.trim() &&
   Array.isArray(q.options) && q.options.length === 4 &&
   q.options.every((o) => typeof o === 'string' && o.trim()) &&
+  new Set(q.options.map((o) => o.trim().toLowerCase())).size === 4 &&
   Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex <= 3 &&
   typeof q.explanation === 'string' && q.explanation.trim();
 
@@ -121,7 +120,7 @@ async function quizBatch(material, level, n, existing, topics) {
   const prompt = `You are a careful quiz writer. ${RULES}
 Difficulty: ${LEVELS[level]}
 Harder levels mean deeper reasoning about the SAME material, never outside knowledge.
-Write exactly ${n} multiple-choice questions. Each has exactly 4 options, exactly ONE correct option, a short explanation based on the material, and a short topic tag (1 to 3 words) naming the part of the material it tests.
+Write ${n} multiple-choice questions, or fewer if the material cannot support that many different ones. Each has exactly 4 options, exactly ONE correct option, a short explanation based on the material, and a short topic tag (1 to 3 words) naming the part of the material it tests.
 ${topics.length ? `Reuse these topic tags when they fit: ${topics.join(', ')}.` : ''}
 ${existing.length ? `Do NOT repeat or rephrase these questions:\n${existing.map((q) => '- ' + q).join('\n')}` : ''}
 Return ONLY JSON like: {"questions":[{"question":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"...","topic":"..."}]}
@@ -146,7 +145,7 @@ ${material}
 async function cardBatch(material, level, n, existing) {
   const prompt = `You are a flashcard writer. ${RULES}
 Difficulty: ${LEVELS[level]}
-Write exactly ${n} flashcards. Each has a question and a short, correct answer taken from the material.
+Write ${n} flashcards, or fewer if the material cannot support that many different ones. Each has a question and a short, correct answer taken from the material.
 ${existing.length ? `Do NOT repeat these questions:\n${existing.map((q) => '- ' + q).join('\n')}` : ''}
 Return ONLY JSON like: {"cards":[{"question":"...","answer":"..."}]}
 

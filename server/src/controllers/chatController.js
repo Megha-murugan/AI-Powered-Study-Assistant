@@ -9,7 +9,7 @@ exports.createChat = asyncH(async (req, res) => {
   if (problem) throw httpError(400, problem);
   const chat = await Chat.create({
     user: req.userId,
-    title: content.slice(0, 40),
+    title: content.replace(/\s+/g, ' ').slice(0, 40),
     content,
     messages: [{ role: 'user', text: content }],
   });
@@ -34,7 +34,7 @@ exports.ask = asyncH(async (req, res) => {
   if (!question) throw httpError(400, 'Please type a question.');
   if (question.length > 1000) throw httpError(400, 'Your question is too long. Please keep it under 1,000 characters.');
   const chat = await findOwned(Chat, req.params.id, req.userId);
-  const answer = await ai.answer(chat.content, question);
+  const answer = await ai.answer(chat.content, question, chat.messages);
   chat.messages.push({ role: 'user', text: question }, { role: 'ai', text: answer });
   await chat.save();
   res.json({ answer });
