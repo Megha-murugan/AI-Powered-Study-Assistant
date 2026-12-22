@@ -27,6 +27,7 @@ export default function Guide() {
   const [aim, setAim] = useState(0);
   const [loaded, setLoaded] = useState(true);
   const [bubble, setBubble] = useState(null);
+  const [big, setBig] = useState(0); // 0 = normal size
   const posRef = useRef(pos);
   const run = useRef(0);        // changing this cancels the running script
   const answer = useRef(null);
@@ -156,17 +157,29 @@ export default function Guide() {
 
   const greet = async () => {
   const id = ++run.current;
-  await go(24, window.innerHeight - H - 24);
-  if (run.current !== id) return;
-  sessionStorage.removeItem('greet');
+  const cx = window.innerWidth / 2 - W / 2;
+  const cy = window.innerHeight / 2 - H / 2 - 40;
+
   setMode('idle');
   setFace(1);
-  await ask('HI !! Welcome to Skimo AI 😊', ['Hi!']);
+  place(cx, cy);
+  setBig(0.2);
+  await wait(100);
+  if (run.current !== id) return;
+
+  sessionStorage.removeItem('greet');
+  setBig(2.8); // pop up
+  setBubble({ text: 'HI !! Welcome to Skimo AI 😊', buttons: [] });
+  await wait(3000);
+  if (run.current !== id) return;
+
+  setBubble(null);
+  setBig(0); // back to normal size
+  await go(24, window.innerHeight - H - 24, 'run');
   if (run.current !== id) return;
   if (localStorage.getItem('guideSeen')) companion(id);
   else tour();
 };
-
   useEffect(() => {
     if (sessionStorage.getItem('greet')) greet();
 else if (localStorage.getItem('guideSeen')) companion(++run.current);
@@ -188,9 +201,14 @@ else tour();
 
   return (
     <>
+    {big > 0 && <div style={{ position: 'fixed', inset: 0, background: 'rgba(10,5,25,0.65)', zIndex: 999 }} />}
       <div
         className={`guide ${mode}`}
-        style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, transition: `transform ${pos.ms}ms linear` }}
+        style={{
+          transform: `translate(${pos.x}px, ${pos.y}px) scale(${big || 1})`,
+          transition: `transform ${big ? 500 : pos.ms}ms ${big ? 'ease-out' : 'linear'}`,
+          zIndex: 1000,
+        }}
       >
         <Archer face={face} aim={mode === 'aim' ? aim : 25} loaded={mode === 'aim' && loaded} onClick={poke} />
       </div>
@@ -208,9 +226,9 @@ else tour();
           className="guide-bubble"
           role="status"
           style={{
-            width: bw,
-            left: clamp(pos.x + W / 2 - bw / 2, 8, window.innerWidth - bw - 8),
-            ...(below ? { top: pos.y + H + 6 } : { bottom: window.innerHeight - pos.y + 6 }),
+            zIndex: 1001,
+            ...(big ? { top: window.innerHeight / 2 + 160 }
+            : below ? { top: pos.y + H + 6 } : { bottom: window.innerHeight - pos.y + 6 }),
           }}
         >
           {bubble.text}
