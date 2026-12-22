@@ -73,6 +73,7 @@ export default function Quiz() {
       setTimeLeft(q.questions.length * 60);
       setPaused(false);
       setPhase('running');
+      nav(`/quiz?id=${q._id}`, { replace: true });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -86,6 +87,14 @@ export default function Quiz() {
     const t = setInterval(() => setTimeLeft((s) => s - 1), 1000);
     return () => clearInterval(t);
   }, [phase, paused]);
+
+  // save the remaining time every 5 seconds so refresh and resume work
+  useEffect(() => {
+    if (phase === 'running' && !paused && timeLeft > 0 && timeLeft % 5 === 0) {
+      persist({ answers, remainingTime: timeLeft, status: 'in_progress' });
+    }
+    // eslint-disable-next-line
+  }, [timeLeft]);
 
   // auto submit
   useEffect(() => {
@@ -117,6 +126,7 @@ export default function Quiz() {
     setPhase('setup');
     setQuiz(null);
     setWarning('');
+    if (!chat) setPopup(true);
     nav('/quiz', { replace: true });
   };
 

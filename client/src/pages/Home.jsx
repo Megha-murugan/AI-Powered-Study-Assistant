@@ -38,6 +38,7 @@ export default function Home() {
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [viewer, setViewer] = useState(null);
+  const [pending, setPending] = useState(null);
   const fileRef = useRef();
   const endRef = useRef();
 
@@ -216,13 +217,36 @@ export default function Home() {
     setError('');
   };
 
+  // leaving a chat that has a quiz or flashcards in progress: ask before switching
+  const guardSwitch = async (action, id) => {
+    const run = () => (action === 'new' ? newChat() : openChat(id));
+    if (!chat?._id || (action === 'open' && id === chat._id)) return run();
+    try {
+      const h = await svc.getHistory();
+      const open = [
+        ...h.quizzes.map((x) => ({ ...x, kind: 'quiz' })),
+        ...h.flashcards.map((x) => ({ ...x, kind: 'cards' })),
+      ].filter((x) => String(x.chat) === String(chat._id) && x.status === 'in_progress');
+      if (open.length) return setPending({ action, id, open });
+    } catch (e) { /* if this check fails, just switch */ }
+    run();
+  };
+
+  const pauseAndSwitch = async () => {
+    const p = pending;
+    setPending(null);
+    await Promise.all(p.open.map((x) => (x.kind === 'quiz' ? svc.saveQuiz(x._id, { status: 'paused' }) : svc.saveCards(x._id, { status: 'paused' })).catch(() => {})));
+    setRefresh((r) => r + 1);
+    p.action === 'new' ? newChat() : openChat(p.id);
+  };
+
   const msgs = chat ? chat.messages : intro;
   const total = input.length + (attachment?.text?.length || 0);
   const viewerUrl = viewer ? fileStore.get(viewer.id) : null;
 
   return (
     <div className="app">
-      <Sidebar refresh={refresh} onNew={newChat} onOpen={openChat} />
+      <Sidebar refresh={refresh} onNew={() => guardSwitch('new')} onOpen={(id) => guardSwitch('open', id)} />
       <main className="main">
         <header className="topbar">
           <h2>Skimo AI</h2>
@@ -310,6 +334,19 @@ export default function Home() {
           </div>
         </div>
       </main>
+
+      {pending && (
+        <div className="modal-bg">
+          <div className="modal">
+            <h3>Quiz or flashcards in progress</h3>
+            <p>The previous chat and related quiz and flashcards are paused. Do you want to continue or pause?</p>
+            <div className="row">
+              <button className="btn primary" onClick={() => setPending(null)}>Continue</button>
+              <button className="btn ghost" onClick={pauseAndSwitch}>Pause</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {viewer && (
         <div className="modal-bg" onClick={() => setViewer(null)}>
