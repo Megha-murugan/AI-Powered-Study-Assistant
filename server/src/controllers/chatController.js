@@ -1,36 +1,59 @@
-const router = require('express').Router();
-const multer = require('multer');
-const auth = require('../middleware/authMiddleware');
-const c = require('../controllers/chatController');
-const { general } = require('../sevices/geminiService');
+const Chat = require('../models/Chat');
+const ai = require('../sevices/geminiService');
+const { httpError, asyncH, findOwned, checkContent } = require('../utils/helpers');
+const pdfParse = require('pdf-parse/lib/pdf-parse.js');
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
-const uploadMw = (req, res, next) =>
-  upload.single('file')(req, res, (err) => {
-    if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'File too large (max 20 MB).' : 'Upload failed. Please try again.' });
-    next();
+exports.createChat = asyncH(async (req, res) => {
+  const content = (req.body.content || '').trim();
+  const problem = checkContent(content);
+  if (problem) throw httpError(400, problem);
+  const chat = await Chat.create({
+    user: req.userId,
+    title: content.replace(/\s+/g, ' ').slice(0, 40),
+    content,
+    messages: [{ role: 'user', text: content }],
   });
-
-router.use(auth);
-router.post('/upload', uploadMw, c.uploadPdf);
-router.post('/', c.createChat);
-router.get('/:id', c.getChat);
-router.post('/:id/summarize', c.summarize);
-router.post('/:id/ask', c.ask);
-
-// no study material yet: explain any topic kindly, but for quiz or flashcards ask for material
-const NEEDS_MATERIAL = "I'd love to help with that! 😊 To make a quiz or flashcards, I need your study material. Please paste your notes or upload your PDF, and I will create them from it. Until then, you can ask me to explain any topic in simple words.";
-
-router.post('/general', async (req, res) => {
-  const question = String(req.body.question || '').trim();
-  if (!question) return res.status(400).json({ error: 'Please type a question.' });
-  if (question.length > 1000) return res.status(400).json({ error: 'Please keep your question under 1,000 characters.' });
-  if (/\b(quiz|flash\s?-?cards?|mcq|test me)\b/i.test(question)) return res.json({ answer: NEEDS_MATERIAL });
-  try {
-    res.json({ answer: await general(question) });
-  } catch (e) {
-    res.status(e.status || 500).json({ error: e.friendly ? e.message : 'Something went wrong. Please try again.' });
-  }
+  res.status(201).json({ _id: chat._id });
 });
 
-module.exports = router;
+exports.getChat = asyncH(async (req, res) => {
+  const chat = await findOwned(Chat, req.params.id, req.userId);
+  res.json({ _id: chat._id, content: chat.content, messages: chat.messages });
+});
+
+exports.summarize = asyncH(async (req, res) => {
+  const chat = await findOwned(Chat, req.params.id, req.userId);
+  const summary = await ai.summarize(chat.content);
+  chat.messages.push({ role: 'ai', text: summary, kind: 'summary' });
+  await chat.save();
+  res.json({ summary });
+});
+
+exports.ask = asyncH(async (req, res) => {
+  const question = (req.body.question || '').trim();
+  if (!question) throw httpError(400, 'Please type a question.');
+  if (question.length > 1000) throw httpError(400, 'Your question is too long. Please keep it under 1,000 characters.');
+  const chat = await findOwned(Chat, req.params.id, req.userId);
+  const answer = await ai.answer(chat.content, question, chat.messages);
+  chat.messages.push({ role: 'user', text: question }, { role: 'ai', text: answer });
+  await chat.save();
+  res.json({ answer });
+});
+
+exports.uploadPdf = asyncH(async (req, res) => {
+  const file = req.file;
+  if (!file) throw httpError(400, 'Please choose a PDF file.');
+  if (!file.originalname.toLowerCase().endsWith('.pdf')) throw httpError(400, 'Only PDF files are supported right now.');
+  let text = '';
+  try {
+    const data = await pdfParse(file.buffer);
+    text = (data.text || '').replace(/\s+\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
+  } catch (e) {
+    throw httpError(422, 'We could not read this PDF. Please try another file or paste the text.');
+  }
+  if (text.length < 50) throw httpError(422, 'We could not find readable text in this PDF. It may be a scanned file, so please paste the text instead.');
+  const originalLength = text.length;
+  const truncated = originalLength > 10000;
+  if (truncated) text = text.slice(0, 10000);
+  res.json({ text, truncated, originalLength, name: file.originalname });
+});

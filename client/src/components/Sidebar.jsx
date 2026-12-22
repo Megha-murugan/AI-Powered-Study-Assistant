@@ -33,7 +33,7 @@ export default function Sidebar({ refresh, onNew, onOpen }) {
       <div className="tabs">
         {['chats', 'quizzes', 'flashcards'].map((t) => (
           <button key={t} className={tab === t ? 'tab active' : 'tab'} onClick={() => setTab(t)}>
-            {t === 'chats' ? 'Library' : t === 'quizzes' ? 'Quizzes' : 'Cards'}
+            {t === 'chats' ? 'History' : t === 'quizzes' ? 'Quizzes' : 'Cards'}
           </button>
         ))}
       </div>

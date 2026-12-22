@@ -154,9 +154,23 @@ export default function Guide() {
     companion(id);
   };
 
+  const greet = async () => {
+  const id = ++run.current;
+  await go(24, window.innerHeight - H - 24);
+  if (run.current !== id) return;
+  sessionStorage.removeItem('greet');
+  setMode('idle');
+  setFace(1);
+  await ask('HI !! Welcome to Skimo AI 😊', ['Hi!']);
+  if (run.current !== id) return;
+  if (localStorage.getItem('guideSeen')) companion(id);
+  else tour();
+};
+
   useEffect(() => {
-    if (localStorage.getItem('guideSeen')) companion(++run.current);
-    else tour();
+    if (sessionStorage.getItem('greet')) greet();
+else if (localStorage.getItem('guideSeen')) companion(++run.current);
+else tour();
     return () => {
       run.current++;
       document.querySelectorAll('.guide-hit').forEach((e) => e.classList.remove('guide-hit'));
@@ -248,7 +262,7 @@ function Archer({ face, aim, loaded, onClick }) {
               </g>
             ))}
             <path d="M38 42L51 45M75 42L62 45" stroke="#6d5d66" strokeWidth="2" strokeLinecap="round" />
-            <path d="M53 70Q57 68 61 70" stroke="#a9625c" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+            <path d="M49 68Q57 77 65 68" stroke="#a9625c" strokeWidth="2.2" fill="none" strokeLinecap="round" />
             {/* silver hair with swept fringe and flower */}
             <path d="M25 64Q14 20 50 15Q52 6 66 8Q58 11 62 16Q94 22 87 66L79 76Q84 56 77 40Q66 52 46 54Q56 46 58 36Q46 50 32 52Q30 62 34 74Z"
                   fill="#cbc1c6" stroke="#8f828b" strokeWidth="1.2" />

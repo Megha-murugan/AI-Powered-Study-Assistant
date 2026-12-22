@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as svc from '../api/services';
+import { clearChat } from '../store';
 
 export default function Login() {
   const nav = useNavigate();
@@ -27,6 +28,8 @@ export default function Login() {
         : await svc.login(em, pw);
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
+      clearChat();
+      sessionStorage.setItem('greet', '1');
       nav('/');
     } catch (err) {
       setError(err.message);
