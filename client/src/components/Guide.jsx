@@ -169,7 +169,7 @@ export default function Guide() {
 
   sessionStorage.removeItem('greet');
   setBig(2.8); // pop up
-  await wait(3000);
+  await wait(2000);
   if (run.current !== id) return;
 
   
