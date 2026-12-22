@@ -10,7 +10,7 @@ const libraryRoutes = require('./routers/libraryRouter');
 
 const app = express();
 
-app.use(cors({ origin: [process.env.CLIENT_URL || 'http://localhost:5173', 'http://127.0.0.1:5173'] }));
+app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 
 app.use('/api/auth', authRoutes);
