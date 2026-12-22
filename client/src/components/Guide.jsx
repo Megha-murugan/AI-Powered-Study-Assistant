@@ -176,13 +176,12 @@ export default function Guide() {
   setBig(0); // back to normal size
   await go(24, window.innerHeight - H - 24, 'run');
   if (run.current !== id) return;
-  if (localStorage.getItem('guideSeen')) companion(id);
-  else tour();
+  localStorage.setItem('guideSeen', '1');
+  companion(id);
 };
   useEffect(() => {
     if (sessionStorage.getItem('greet')) greet();
-else if (localStorage.getItem('guideSeen')) companion(++run.current);
-else tour();
+    else companion(++run.current);
     return () => {
       run.current++;
       document.querySelectorAll('.guide-hit').forEach((e) => e.classList.remove('guide-hit'));

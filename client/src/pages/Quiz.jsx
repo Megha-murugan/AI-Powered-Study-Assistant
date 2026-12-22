@@ -231,32 +231,35 @@ export default function Quiz() {
             </div>
 
             <h3>Topics to improve</h3>
-            {weak.length === 0 ? (
+                        {weak.length === 0 ? (
               <p className="muted">Great job! No weak topics 🎉</p>
-            ) : (
-              <div>
-                {weak.map(([t, n]) => {
-                  const asked = results.filter((r) => (r.topic || 'General') === t).length;
-                  const wrongPct = Math.round((n / asked) * 100);
-                  return (
-                    <div key={t} style={{ marginBottom: 14 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 6 }}>
-                        <b>{t}</b>
-                        <span>{n} of {asked} wrong ({wrongPct}%)</span>
-                      </div>
-                      <div style={{ height: 14, borderRadius: 8, background: 'rgba(255,255,255,0.12)' }}>
-                        <div
-                          style={{
-                            width: `${wrongPct}%`, height: '100%', borderRadius: 8,
-                            background: 'linear-gradient(90deg, #c9a8ff, #ff7aa8)',
-                          }}
-                        />
-                      </div>
+            ) : (() => {
+              const colors = ['#ff7aa8', '#c9a8ff', '#ffc857', '#5ee0d0', '#7aa8ff', '#ff9f68'];
+              const wrong = total - right;
+              let start = 0;
+              const slices = weak.map(([, n], i) => {
+                const end = start + (n / wrong) * 100;
+                const slice = `${colors[i % colors.length]} ${start}% ${end}%`;
+                start = end;
+                return slice;
+              });
+              return (
+                <div>
+                  <p className="muted">Where your {wrong} wrong {wrong === 1 ? 'answer' : 'answers'} came from:</p>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 32, flexWrap: 'wrap', marginBottom: 16 }}>
+                    <div style={{ width: 180, height: 180, borderRadius: '50%', background: `conic-gradient(${slices.join(', ')})` }} />
+                    <div>
+                      {weak.map(([t, n], i) => (
+                        <p key={t} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <span style={{ width: 14, height: 14, borderRadius: 4, background: colors[i % colors.length] }} />
+                          <span><b>{t}</b>: {n} {n === 1 ? 'question' : 'questions'} wrong</span>
+                        </p>
+                      ))}
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  </div>
+                </div>
+              );
+            })()}
 
             <h3>Review</h3>
             {results.map((r, i) => (
