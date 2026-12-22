@@ -56,9 +56,10 @@ export default function Login() {
         <button className="btn primary full" disabled={loading}>
           {loading ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}
         </button>
+        {/*
         <button type="button" className="btn ghost full" onClick={(e) => submit(e, true)} disabled={loading}>
           ⚡ Use demo account
-        </button>
+        </button> */}
         <p className="muted link" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); }}>
           {mode === 'login' ? 'New here? Sign up' : 'Already have an account? Log in'}
         </p>

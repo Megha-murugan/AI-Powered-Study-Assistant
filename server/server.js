@@ -6,7 +6,7 @@ const User = require('./src/models/User');
 
 const PORT = process.env.PORT || 5000;
 
-async function ensureDemoUser() {
+/*async function ensureDemoUser() {
   const exists = await User.findOne({ email: 'demo@study.com' });
   if (!exists) {
     await User.create({
@@ -16,9 +16,9 @@ async function ensureDemoUser() {
     });
     console.log('Demo account created: demo@study.com / demo1234');
   }
-}
+}*/
 
 connectDB().then(async () => {
-  await ensureDemoUser();
+  //await ensureDemoUser();
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 });
