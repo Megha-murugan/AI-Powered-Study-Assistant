@@ -4,6 +4,7 @@ const c = require('../controllers/libraryController');
 
 router.use(auth);
 router.get('/', c.list);
+router.post('/textbooks/open', c.openTextbook);
 router.post('/:id/open', c.open);
 router.delete('/:id', c.remove);
 
