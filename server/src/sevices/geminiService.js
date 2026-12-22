@@ -116,6 +116,36 @@ async function general(question) {
   );
 }
 
+// topic mode: the student gives only a topic, so the AI writes short study notes first.
+// The quiz and flashcards are then made from these notes with the normal strict pipeline.
+async function topicNotes(topic) {
+  const text = await callAI(
+    `You are a careful, friendly teacher. Write clear and accurate study notes on the topic "${topic}" for a student.
+Rules: 500 to 700 words. Simple words. Cover the main definitions, key ideas, important facts, formulas or examples, and common mistakes where relevant. Write plain paragraphs only, with no markdown symbols, no bullets and no headings.
+If the topic is harmful, sexual, hateful or not something a student would study, reply with exactly: UNSUITABLE
+If you do not know what the topic means, reply with exactly: UNKNOWN
+
+TOPIC: ${topic}`,
+    false
+  );
+  const t = text.trim();
+  if (/^UNSUITABLE\b/i.test(t)) throw err(400, 'I can only help with study topics. Please try a school or college subject.');
+  if (/^UNKNOWN\b/i.test(t) || t.length < 300) throw err(422, "I could not find enough about that topic. Please check the spelling, try a more specific topic, or paste your own notes.");
+  return t.length > 9500 ? t.slice(0, t.lastIndexOf('.', 9500) + 1) : t;
+}
+
+// questions inside a topic chat: use the notes and general knowledge, like a normal AI tutor
+async function topicAnswer(topic, notes, question, history = []) {
+  const past = history
+    .slice(-6)
+    .map((m) => `${m.role === 'user' ? 'Student' : 'Assistant'}: ${String(m.text).slice(0, 800)}`)
+    .join('\n');
+  return callAI(
+    `You are a warm, friendly teacher helping a student study "${topic}". Answer the question in simple words, short and clear. Use the notes below and your general knowledge. If the question is not about studying, kindly bring the student back to the topic. Plain text only.\n\nNOTES:\n"""\n${notes}\n"""\n${past ? `\nRECENT CONVERSATION:\n${past}\n` : ''}\nQUESTION: ${question}`,
+    false
+  );
+}
+
 const validQuestion = (q) =>
   q && typeof q.question === 'string' && q.question.trim() &&
   Array.isArray(q.options) && q.options.length === 4 &&
@@ -170,4 +200,4 @@ ${material}
   });
 }
 
-module.exports = { LEVELS, summarize, answer, general, quizBatch, cardBatch };
+module.exports = { LEVELS, summarize, answer, general, topicNotes, topicAnswer, quizBatch, cardBatch };

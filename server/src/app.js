@@ -6,6 +6,7 @@ const chatRoutes = require('./routers/chatRouter');
 const quizRoutes = require('./routers/quizRouter');
 const flashcardRoutes = require('./routers/flashcardRouter');
 const historyRoutes = require('./routers/historyRouter');
+const libraryRoutes = require('./routers/libraryRouter');
 
 const app = express();
 
@@ -17,6 +18,7 @@ app.use('/api/chat', chatRoutes);
 app.use('/api/quiz', quizRoutes);
 app.use('/api/flashcards', flashcardRoutes);
 app.use('/api/history', historyRoutes);
+app.use('/api/library', libraryRoutes);
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 

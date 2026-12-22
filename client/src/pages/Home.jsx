@@ -11,7 +11,22 @@ const GREETING = /^(hi+|hello+|hey+|hola|namaste|yo|sup|good\s*(morning|afternoo
 const REQUEST = /^(?:(?:hi+|hello+|hey+)[\s,!.]*)?(?:i\s*(?:want|need|would like|wanna|'d like)|can you|could you|please|pls|explain|tell me|teach me|what|what's|whats|how|why|who|when|where|which|define|describe|give me|help me|show me|summari[sz]e)\b/i;
 
 // keeps the original PDF files in memory for the viewer (cannot be saved in the database)
-const NEEDS_MATERIAL = "I'd love to help with that! 😊 To make a quiz or flashcards, I need your study material. Please paste your notes or upload your PDF, and I will create them from it. Until then, you can ask me to explain any topic in simple words.";
+const ASK_TOPIC = 'Sure! 😊 Which topic should I make it on? For example: "quiz on photosynthesis" or "flashcards on Newton\'s laws". You can also paste your own notes or upload a PDF.';
+
+// finds the topic in messages like "give me a quiz on photosynthesis" or "flashcards for the French Revolution"
+const extractTopic = (t) => {
+  const m = t.match(/\b(?:on|about|regarding|for|of)\s+(.+)$/i);
+  let s = m ? m[1] : t;
+  s = s.replace(/\b\d+\s*(?:questions?|cards?|flash\s?-?cards?|mcqs?)\b/gi, ' ');
+  s = s.replace(/\b(give|make|create|generate|show|prepare|me|a|an|the|some|please|pls|can|could|you|i|want|need|would|like|to|have|take|do|quizzes|quiz|flash\s?-?cards?|flash|cards?|mcqs?|questions?|test|practice|my|set|on|about)\b/gi, ' ');
+  s = s.replace(/[^\p{L}\p{N}\s'’&+:,-]/gu, ' ').replace(/\s+/g, ' ').trim();
+  return s.length >= 2 ? s.slice(0, 100) : '';
+};
+const sameTopic = (a, b) => {
+  const x = a.toLowerCase();
+  const y = b.toLowerCase();
+  return x.includes(y) || y.includes(x);
+};
 
 const fileStore = new Map();
 
@@ -157,6 +172,26 @@ export default function Home() {
     }
   };
 
+  // no material: the AI writes short notes on the topic, then the quiz or flashcards use them
+  const startTopic = async (typed, topic, target) => {
+    setInput('');
+    setIntro([]);
+    update({ _id: null, content: '', messages: [{ role: 'user', text: typed }] });
+    setLoading(true);
+    try {
+      const c = await svc.createTopicChat(topic);
+      update({ _id: c._id, content: c.content, topic: c.topic, messages: c.messages });
+      setRefresh((r) => r + 1);
+      nav(target);
+    } catch (e) {
+      update(null);
+      setInput(typed);
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const send = () => {
     const typed = input.trim();
     if ((!typed && !attachment) || loading || uploading) return;
@@ -164,8 +199,16 @@ export default function Home() {
 
     if (!attachment) {
       if (GREETING.test(typed)) return replyLocal(typed, greetText(!!chat));
-      if (typed.length < 100 && /\bquiz\b/i.test(typed)) return chat ? nav('/quiz') : replyLocal(typed, NEEDS_MATERIAL);
-      if (typed.length < 100 && /flash\s?-?cards?/i.test(typed)) return chat ? nav('/flashcards') : replyLocal(typed, NEEDS_MATERIAL);
+      const wantsQuiz = typed.length < 100 && /\b(quiz|quizzes|mcqs?)\b/i.test(typed);
+      const wantsCards = typed.length < 100 && /flash\s?-?cards?/i.test(typed);
+      if (wantsQuiz || wantsCards) {
+        const target = wantsQuiz ? '/quiz' : '/flashcards';
+        if (chat && !chat.topic) return nav(target); // the student has their own material: use it
+        const topic = extractTopic(typed);
+        if (!topic) return chat ? nav(target) : replyLocal(typed, ASK_TOPIC);
+        if (chat?.topic && sameTopic(chat.topic, topic)) return nav(target);
+        return startTopic(typed, topic, target);
+      }
       if (!chat && (looksLikeRequest(typed) || typed.length < MIN)) return askGeneral(typed);
     }
 
@@ -204,7 +247,7 @@ export default function Home() {
       const c = await svc.getChat(id);
       setIntro([]);
       setAttachment(null);
-      update({ _id: c._id, content: c.content, messages: c.messages?.length ? c.messages : [{ role: 'user', text: c.content }] });
+      update({ _id: c._id, content: c.content, topic: c.topic, messages: c.messages?.length ? c.messages : [{ role: 'user', text: c.content }] });
       setError('');
     } catch (e) {
       setError(e.message);

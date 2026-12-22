@@ -1,6 +1,7 @@
 const Chat = require('../models/Chat');
 const ai = require('../sevices/geminiService');
 const { httpError, asyncH, findOwned, checkContent } = require('../utils/helpers');
+const { saveUpload } = require('./libraryController');
 const pdfParse = require('pdf-parse/lib/pdf-parse.js');
 
 exports.createChat = asyncH(async (req, res) => {
@@ -16,9 +17,23 @@ exports.createChat = asyncH(async (req, res) => {
   res.status(201).json({ _id: chat._id });
 });
 
+// student typed only a topic (no material): the AI writes short notes, then quiz and flashcards use them
+exports.createTopicChat = asyncH(async (req, res) => {
+  const topic = String(req.body.topic || '').replace(/\s+/g, ' ').trim();
+  if (topic.length < 2) throw httpError(400, 'Please tell me which topic you want to study.');
+  if (topic.length > 100) throw httpError(400, 'Please keep the topic under 100 characters.');
+  const notes = await ai.topicNotes(topic);
+  const messages = [
+    { role: 'user', text: `Study topic: ${topic}` },
+    { role: 'ai', text: `📘 Notes on "${topic}", written by AI from general knowledge. Please double-check important facts.\n\n${notes}`, kind: 'notes' },
+  ];
+  const chat = await Chat.create({ user: req.userId, title: topic.slice(0, 40), topic, content: notes, messages });
+  res.status(201).json({ _id: chat._id, content: notes, topic, messages });
+});
+
 exports.getChat = asyncH(async (req, res) => {
   const chat = await findOwned(Chat, req.params.id, req.userId);
-  res.json({ _id: chat._id, content: chat.content, messages: chat.messages });
+  res.json({ _id: chat._id, content: chat.content, topic: chat.topic, messages: chat.messages });
 });
 
 exports.summarize = asyncH(async (req, res) => {
@@ -34,7 +49,9 @@ exports.ask = asyncH(async (req, res) => {
   if (!question) throw httpError(400, 'Please type a question.');
   if (question.length > 1000) throw httpError(400, 'Your question is too long. Please keep it under 1,000 characters.');
   const chat = await findOwned(Chat, req.params.id, req.userId);
-  const answer = await ai.answer(chat.content, question, chat.messages);
+  const answer = chat.topic
+    ? await ai.topicAnswer(chat.topic, chat.content, question, chat.messages)
+    : await ai.answer(chat.content, question, chat.messages);
   chat.messages.push({ role: 'user', text: question }, { role: 'ai', text: answer });
   await chat.save();
   res.json({ answer });
@@ -55,5 +72,6 @@ exports.uploadPdf = asyncH(async (req, res) => {
   const originalLength = text.length;
   const truncated = originalLength > 10000;
   if (truncated) text = text.slice(0, 10000);
+  await saveUpload(req.userId, file.originalname, text); // keep every uploaded PDF in the library
   res.json({ text, truncated, originalLength, name: file.originalname });
 });

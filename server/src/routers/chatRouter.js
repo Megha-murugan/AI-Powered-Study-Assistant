@@ -14,18 +14,19 @@ const uploadMw = (req, res, next) =>
 router.use(auth);
 router.post('/upload', uploadMw, c.uploadPdf);
 router.post('/', c.createChat);
+router.post('/topic', c.createTopicChat);
 router.get('/:id', c.getChat);
 router.post('/:id/summarize', c.summarize);
 router.post('/:id/ask', c.ask);
 
-// no study material yet: explain any topic kindly, but for quiz or flashcards ask for material
-const NEEDS_MATERIAL = "I'd love to help with that! 😊 To make a quiz or flashcards, I need your study material. Please paste your notes or upload your PDF, and I will create them from it. Until then, you can ask me to explain any topic in simple words.";
+// no study material yet: explain any topic kindly; quiz or flashcard requests are handled by the topic chat
+const NEEDS_TOPIC = "Sure! Which topic should I make it on? For example: \"quiz on photosynthesis\" or \"flashcards on Newton's laws\". You can also paste your own notes or upload a PDF.";
 
 router.post('/general', async (req, res) => {
   const question = String(req.body.question || '').trim();
   if (!question) return res.status(400).json({ error: 'Please type a question.' });
   if (question.length > 1000) return res.status(400).json({ error: 'Please keep your question under 1,000 characters.' });
-  if (/\b(quiz|flash\s?-?cards?|mcq|test me)\b/i.test(question)) return res.json({ answer: NEEDS_MATERIAL });
+  if (/\b(quiz|flash\s?-?cards?|mcq|test me)\b/i.test(question)) return res.json({ answer: NEEDS_TOPIC });
   try {
     res.json({ answer: await general(question) });
   } catch (e) {

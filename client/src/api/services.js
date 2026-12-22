@@ -28,6 +28,7 @@ export const createChat = (content) => call(() => api.post('/chat', { content })
 export const getChat = (id) => call(() => api.get(`/chat/${id}`));
 export const summarize = (id) => call(() => api.post(`/chat/${id}/summarize`));
 export const ask = (id, question) => call(() => api.post(`/chat/${id}/ask`, { question }));
+export const createTopicChat = (topic) => call(() => api.post('/chat/topic', { topic }));
 export const askGeneral = (question) => call(() => api.post('/chat/general', { question }));
 export const uploadPdf = (file) => {
   const fd = new FormData();

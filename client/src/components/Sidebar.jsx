@@ -29,11 +29,12 @@ export default function Sidebar({ refresh, onNew, onOpen }) {
       </div>
 
       <button className="btn primary full" onClick={onNew}>＋ New chat</button>
+      <button className="btn ghost full" onClick={() => nav('/library')}>📚 Library</button>
 
       <div className="tabs">
         {['chats', 'quizzes', 'flashcards'].map((t) => (
           <button key={t} className={tab === t ? 'tab active' : 'tab'} onClick={() => setTab(t)}>
-            {t === 'chats' ? 'History' : t === 'quizzes' ? 'Quizzes' : 'Cards'}
+            {t === 'chats' ? 'Chats' : t === 'quizzes' ? 'Quizzes' : 'Cards'}
           </button>
         ))}
       </div>
