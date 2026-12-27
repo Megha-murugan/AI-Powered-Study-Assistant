@@ -24,6 +24,7 @@ AI-generated content may contain errors.
 
 ![Home](screenshots/home.png)
 ![Quiz result](screenshots/result.png)
+![Library](screenshots/library.png)
 
 
 ## Tech stack
