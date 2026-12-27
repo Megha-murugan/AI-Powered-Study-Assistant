@@ -21,10 +21,10 @@ AI-generated content may contain errors.
 
 ## Screenshots
 
-<!-- Add images to a "screenshots" folder, then uncomment these lines
+
 ![Home](screenshots/home.png)
 ![Quiz result](screenshots/result.png)
--->
+
 
 ## Tech stack
 
